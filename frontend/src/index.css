@@ -1,0 +1,27 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  body { @apply bg-paper text-ink font-sans; }
+  ::selection { background: #FFD8CB; }
+}
+
+@layer components {
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-full text-sm font-medium transition-all duration-150 disabled:opacity-40 disabled:pointer-events-none focus-visible:outline-none focus-visible:shadow-ring; }
+  .btn-primary { @apply btn bg-ink text-white px-5 h-11 hover:bg-black active:scale-[0.98]; }
+  .btn-ghost { @apply btn text-ink-soft px-4 h-11 hover:bg-black/[0.04]; }
+  .btn-outline { @apply btn border border-line-strong bg-white text-ink px-4 h-10 hover:border-ink/40; }
+  .card { @apply bg-white border border-line rounded-2xl shadow-card; }
+  .field { @apply w-full rounded-xl border border-line bg-white px-3.5 h-11 text-[15px] text-ink placeholder:text-ink-faint outline-none transition focus:border-ember/60 focus:shadow-ring; }
+  .kbd { @apply inline-flex items-center rounded-md border border-white/20 bg-white/10 px-1.5 text-[11px] font-medium leading-5; }
+  .skeleton { @apply rounded-md bg-[length:400px_100%] animate-shimmer; background-image: linear-gradient(90deg, rgba(0,0,0,0.05) 0%, rgba(0,0,0,0.09) 40%, rgba(0,0,0,0.05) 80%); }
+  .grain { background-image: radial-gradient(rgba(20,20,19,0.06) 1px, transparent 1px); background-size: 22px 22px; }
+}
+
+input[type='range'] { -webkit-appearance: none; appearance: none; background: transparent; }
+input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; height: 26px; width: 26px; border-radius: 999px; background: #fff; border: 2px solid #141413; box-shadow: 0 2px 8px rgba(0,0,0,.15); cursor: grab; margin-top: -10px; }
+input[type='range']::-moz-range-thumb { height: 22px; width: 22px; border-radius: 999px; background: #fff; border: 2px solid #141413; cursor: grab; }
+input[type='range']::-webkit-slider-runnable-track { height: 6px; border-radius: 999px; background: transparent; }
+input[type='range']::-moz-range-track { height: 6px; border-radius: 999px; background: transparent; }

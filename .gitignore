@@ -1,0 +1,14 @@
+node_modules/
+dist/
+__pycache__/
+*.pyc
+.venv/
+.env
+backend/data/*.db
+.pytest_cache/
+# leftovers from an abandoned earlier approach (not used by the app)
+frontend/src/site/
+frontend/src/components/Studio.tsx
+frontend/src/components/Generating.tsx
+backend/app/site/registry.py
+frontend/.env

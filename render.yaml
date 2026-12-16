@@ -1,0 +1,31 @@
+# Render Blueprint: FastAPI backend + Postgres, linked without copying any password around.
+services:
+  - type: web
+    name: kadai-api
+    runtime: python
+    rootDir: backend
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: DATABASE_URL
+        fromDatabase:
+          name: kadai-postgres
+          property: connectionString
+      - key: GROQ_API_KEY
+        sync: false        # paste your free key in the Render dashboard
+      - key: CORS_ORIGIN_REGEX
+        value: https://.*\.vercel\.app
+      - key: PUBLIC_SITE_URL
+        sync: false        # your Vercel URL, used in share links and WhatsApp copy
+      - key: SEED_DEMO
+        value: "1"
+databases:
+  - name: kadai-postgres
+    plan: free
+    region: singapore
+    databaseName: kadai
