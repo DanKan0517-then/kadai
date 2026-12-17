@@ -85,6 +85,10 @@ def _find_items(doc: dict, q: str) -> list[dict]:
     return [h[1] for h in hits[:3]]
 
 
+def _join(names: list[str]) -> str:
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
 def reply_offline(doc: dict, history: list[dict]) -> dict:
     q = str(history[-1]["content"]).lower() if history else ""
     d = doc["data"]
@@ -114,20 +118,28 @@ def reply_offline(doc: dict, history: list[dict]) -> dict:
     elif re.search(r"deliver|delivery|home delivery|swiggy|zomato", q):
         dl = d["delivery"]
         out["reply"] = (f"Yes! {dl.get('note')}." if dl.get("available") else (f"{dl.get('note')}." if dl.get("note") else "Right now it's pickup only."))
-    elif re.search(r"egg|eggless|vegan|veg\b|vegetarian", q):
-        eggless = [i["name"] for i in d["menu"] if "eggless" in i.get("tags", [])]
-        if items:
-            it = items[0]
-            if "eggless" in it.get("tags", []):
-                out["reply"] = f"Yes, {it['name']} is eggless."
+    elif re.search(r"egg|eggless|vegan|veg\b|vegetarian", q) or (items and re.search(r"price|cost|how much|rate|₹|rs\b", q)):
+        parts = []
+        if items and re.search(r"price|cost|how much|rate|₹|rs\b", q):
+            parts.append(". ".join(f"{i['name']} is {_price(i.get('price'))}" + ("" if i.get("available", True) else " (sold out today)") for i in items))
+            out["actions"] = [{"type": "open_order", "label": "Order now"}]
+        if re.search(r"egg|eggless|vegan|veg\b|vegetarian", q):
+            if items:
+                yes = [i["name"] for i in items if "eggless" in i.get("tags", [])]
+                unsure = [i["name"] for i in items if "eggless" not in i.get("tags", [])]
+                if yes:
+                    parts.append(f"{_join(yes)} {'is' if len(yes) == 1 else 'are'} eggless")
+                if unsure and not yes:
+                    parts.append(f"I'm not sure if {_join(unsure)} {'is' if len(unsure) == 1 else 'are'} eggless, so I've asked the owner to confirm")
+                    out["unanswered"] = True
             else:
-                out["reply"] = f"I'm not sure if {it['name']} is eggless. I've asked the owner to confirm."
-                out["unanswered"] = True
-        elif eggless:
-            out["reply"] = f"Eggless options: {', '.join(eggless)}."
-        else:
-            out["reply"] = "I'm not sure about that. I've passed your question to the owner."
-            out["unanswered"] = True
+                eggless = [i["name"] for i in d["menu"] if "eggless" in i.get("tags", [])]
+                if eggless:
+                    parts.append(f"Eggless options: {', '.join(eggless)}")
+                else:
+                    parts.append("I'm not sure about that, so I've passed your question to the owner")
+                    out["unanswered"] = True
+        out["reply"] = ". ".join(p.rstrip(".") for p in parts) + "."
     elif re.search(r"ingredient|contain|made with|allerg|nut|gluten|sugar", q):
         if items and items[0].get("description"):
             out["reply"] = f"{items[0]['name']}: {items[0]['description']} For allergy details I've asked the owner to confirm."
