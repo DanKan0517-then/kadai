@@ -19,9 +19,26 @@ services:
       - key: GROQ_API_KEY
         sync: false        # paste your free key in the Render dashboard
       - key: CORS_ORIGIN_REGEX
-        value: https://.*\.vercel\.app
+        value: https://.*\.(vercel\.app|onrender\.com)
+      - key: PUBLIC_SITE_URL
+        value: https://kadai-web-q9w1.onrender.com
       - key: SEED_DEMO
         value: "1"
+  - type: web
+    name: kadai-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build && cp dist/index.html dist/404.html
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_URL
+        value: https://kadai-api-q9w1.onrender.com
+      - key: NODE_VERSION
+        value: "22"
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
 databases:
   - name: kadai-postgres
     plan: free
