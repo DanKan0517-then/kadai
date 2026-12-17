@@ -27,7 +27,7 @@ LIBRARY: list[dict] = [
     {"id": "photo-1559811814-e2c57b5e69df", "alt": "Sliced bread beside a bread knife", "tags": "bread sliced loaf sandwich toast"},
     {"id": "photo-1549413468-cd78edb7e75c", "alt": "Baked bread on jute", "tags": "bread rustic loaf baguette artisan"},
     {"id": "photo-1597604391235-a7429b4b350c", "alt": "Bread on a chopping board", "tags": "bread loaf sourdough rye"},
-    {"id": "photo-1586657263857-346c4b712ff5", "alt": "Bread on checkered paper", "tags": "bread bun roll buns pav"},
+    {"id": "photo-1586657263857-346c4b712ff5", "alt": "Almond croissants on a cooling rack", "tags": "croissant croissants almond pastry pastries rack"},
     # cakes
     {"id": "photo-1540337706094-da10342c93d8", "alt": "Moist chocolate cake with chocolate frosting", "tags": "cake chocolate truffle fudge ganache dark birthday slice"},
     {"id": "photo-1747576660180-f3b789cb0f7a", "alt": "Birthday cake decorated with flowers", "tags": "cake birthday custom celebration flowers floral cream designer"},

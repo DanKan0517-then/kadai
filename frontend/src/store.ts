@@ -67,6 +67,12 @@ export const useStore = create<Store>((set, get) => {
 
     boot: async () => {
       api.meta().then((m) => set({ archetypes: m.archetypes, aiMode: m.ai_mode })).catch(() => {})
+      // Owner link (?owner=<business id>) reopens a business's studio on any device. No accounts in this demo.
+      const owner = new URLSearchParams(window.location.search).get('owner')
+      if (owner && /^[\w-]{8,40}$/.test(owner)) {
+        localStorage.setItem(KEY, owner)
+        window.history.replaceState(null, '', window.location.pathname)
+      }
       const saved = localStorage.getItem(KEY)
       if (!saved) return set({ phase: 'welcome' })
       try {

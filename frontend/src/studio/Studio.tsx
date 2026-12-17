@@ -38,7 +38,11 @@ function PublishDialog({ open, onClose }: { open: boolean; onClose: () => void }
               <a href={`https://wa.me/?text=${encodeURIComponent(`Our new website is live! Order and see the menu here: ${url}`)}`} target="_blank" rel="noreferrer" className="btn flex-1 h-11 bg-[#25D366] text-white">Share on WhatsApp</a>
               <a href={url} target="_blank" rel="noreferrer" className="btn-primary h-11 flex-1"><ExternalLink size={15} /> Open site</a>
             </div>
-            <p className="mt-5 text-[12.5px] text-ink-faint">Daily updates you approve (prices, stock, holidays, offers) go live instantly. Design changes wait for Publish.</p>
+            <p className="mt-4 rounded-xl bg-paper px-3 py-2 text-left text-[12px] text-ink-mute">
+              Your private studio link (bookmark it to edit from any device):<br />
+              <span className="break-all font-medium text-ink">{`${window.location.origin}/?owner=${site.business_id}`}</span>
+            </p>
+            <p className="mt-3 text-[12.5px] text-ink-faint">Daily updates you approve (prices, stock, holidays, offers) go live instantly. Design changes wait for Publish.</p>
           </motion.div>
         </motion.div>
       )}
