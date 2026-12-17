@@ -1,97 +1,296 @@
-# Kadai: a website builder that interviews you
+# Kadai
 
-Business owners don't write prompts. Kadai works out what kind of business you run, then asks the questions that matter for *that* business, one at a time, using visual inputs instead of a chat box. While you answer, your website builds itself live on the right.
+**An AI-powered website builder and business assistant for small businesses.**
 
-> **Status: Phase 1, the onboarding interview.** Website generation, click-to-edit, chat updates and publishing are the next phases.
+Kadai helps non-technical business owners create, publish and manage a website through a guided conversation. Instead of asking owners to write a prompt or use a complicated editor, Kadai interviews them, learns how their business works, builds a tailored website and lets them make day-to-day changes in natural language.
 
-![Welcome](docs/screenshots/01_welcome.png)
+## Live demo
 
-## What works now
+- **Studio:** https://kadai-web-q9w1.onrender.com
+- **Demo bakery website:** https://kadai-web-q9w1.onrender.com/s/butter-and-bloom
+- **Backend health check:** https://kadai-api-q9w1.onrender.com/health
+- **Repository:** https://github.com/DanKan0517-then/kadai
 
-- **Business type detection.** Your opening sentence is classified into one of 9 archetypes (bakery & café, gym, salon, clinic, retail, home services, coaching, creative studio, generic). The AI also pulls out the name, location and items you mentioned. You can fix the name or the type in one tap, and the questions adapt.
-- **Adaptive interview.** Each archetype has its own checklist of slots, with its own options, wording, columns and one archetype-only question. A bakery is asked about custom cake orders, a gym about trainers, a clinic about doctors.
-- **Visual questions.** There are 8 input types: look-and-feel cards that preview the style, chips, an editable menu or price table, sliders, drag-to-rank, an hours picker with presets, a contact form, and text with voice input (Groq Whisper).
-- **Live preview.** Your site renders at desktop width and scales into the side panel. Hovering a look restyles it instantly, menu rows appear as you type, and hours and contact fill in as you go.
-- **Saved state.** Every question and answer is stored in SQLite. Refreshing resumes the exact same question without another AI call. You can go back, skip ("Let AI decide"), or edit any answer from the review screen.
-- **Business DNA.** Answers become a structured profile plus a short summary for each answer. The AI extracts real selling points and a tagline from free text, and never invents claims.
+The seeded demo business is **Butter & Bloom**, a bakery example. Use it to explore the published website, customer assistant and owner studio. Do not publish private owner-access links in public documentation.
 
-![Interview](docs/screenshots/02_vibe.png)
+## Product walkthrough
 
-## How the AI is used (and why it's constrained)
+1. **Guided onboarding:** The owner describes their business in ordinary language. Kadai identifies a business archetype and asks relevant questions one at a time. The interview uses visual inputs such as choice cards, chips, sliders, editable lists, opening-hours controls and text/voice input.
+2. **Business DNA:** Answers are saved as a structured business profile. This captures the business identity, audience, products, style, differentiators, priorities, hours and contact information.
+3. **Website generation:** Kadai uses the profile to create a structured website document. React components render that document into a website with sections and design choices suited to the business.
+4. **AI design assistant:** The owner can select a section and describe a change, such as rewriting its content or trying another layout. The change is prepared as a proposal.
+5. **Conversational business updates:** The owner can request updates such as adding a product, changing a price or updating opening hours. Kadai converts the request into validated operations and shows a preview before applying it.
+6. **Preview, apply and undo:** Proposed changes do not alter the live draft until the owner applies them. Applied changes can be reverted using saved site versions. Publishing copies the current draft to the public version.
+7. **Customer assistant and leads:** Visitors can ask questions about the published business information. The site can collect orders and enquiries; owners can review leads and unanswered questions in the studio.
+8. **Business tools:** The studio includes business insights, offer ideas, marketing copy for channels such as WhatsApp and Instagram, image suggestions and an inbox.
 
-| Step | Model | Can change | Can't change |
-|---|---|---|---|
-| Classify opener | `llama-3.1-8b-instant` | archetype, name, one-liner, location, items mentioned | anything outside the archetype list |
-| Phrase next question | `llama-3.1-8b-instant` | wording, a lead-in reacting to your last answer, up to 3 extra chip options | which slot is asked, the input type, the look options |
-| Read "what makes you different" | `llama-3.3-70b-versatile` | selling points (max 3), tagline | can't add claims you didn't make |
+## Architecture
 
-**Design decisions**
+Kadai is split into a React frontend and a FastAPI backend. The backend owns the interview state, business data, AI calls, website documents, proposals, publishing and visitor interactions.
 
-- **Slot-filling, not free-form questions.** The AI phrases questions, but the checklist of what a website needs lives in code (`backend/app/archetypes.py`). That means no drifting, no repeated questions and nothing missed.
-- **Every AI call is optional.** Each step validates the model's JSON and falls back to a deterministic version on any error, rate limit or missing key. With no `GROQ_API_KEY` the whole flow still works in *Offline mode*, using keyword classification and the written questions.
-- **Colours are computed, not generated.** A look is a hue, saturation, font pair and corner style. The palette is derived in `frontend/src/lib/theme.ts`, so contrast stays readable.
-- **SQLite + SQLAlchemy.** Zero setup for reviewers. Swap `DATABASE_URL` to use Postgres.
+~~~text
+kadai/
+├── backend/
+│   ├── app/
+│   │   ├── ai/             # Groq integration and AI workflows
+│   │   ├── routers/        # Interview, owner-site and public APIs
+│   │   ├── site/           # Site generation, operations and image helpers
+│   │   ├── archetypes.py   # Business types and interview slots
+│   │   ├── engine.py       # Interview state machine
+│   │   ├── models.py       # SQLAlchemy data models
+│   │   ├── db.py           # SQLite/PostgreSQL connection
+│   │   └── seed.py         # Butter & Bloom demo data
+│   ├── requirements.txt
+│   └── .env.example
+├── frontend/
+│   ├── src/
+│   │   ├── components/     # Onboarding, review and question inputs
+│   │   ├── studio/         # Website editor and owner tools
+│   │   ├── lib/            # Frontend utilities and theme helpers
+│   │   └── store.ts        # Client state
+│   ├── package.json
+│   └── .env.example
+└── render.yaml             # Render services and database blueprint
+~~~
 
-![Menu](docs/screenshots/05_menu.png)
+### Main data model
 
-## Run it
+| Model | Purpose |
+|---|---|
+| Business | Business identity, archetype, status and Business DNA |
+| InterviewTurn | Each question, answer, skipped state and AI/offline source |
+| Site | Website draft, published document and revision numbers |
+| SiteVersion | Snapshots used to restore a previous draft |
+| Proposal | Validated operations awaiting apply/discard, or already applied |
+| Lead | Orders and enquiries submitted by visitors |
+| ChatLog | Visitor questions and whether the assistant answered them |
+| Asset | Images uploaded by the business owner |
 
-**Backend** (Python 3.11+)
+### Key design decisions
 
-```bash
+**1. Guided slot-filling instead of free-form prompting**
+
+The interview is driven by business archetypes and predefined information slots. The AI can classify the business and phrase the next question, but the application controls which information is still needed and which input type is appropriate. This reduces repeated or irrelevant questions and makes the interview predictable.
+
+**2. Structured website data instead of LLM-generated frontend code**
+
+The AI works with structured website data and constrained operations. React components render the result. This keeps layout and rendering under application control, makes edits more targeted and avoids executing arbitrary model-generated JSX or HTML.
+
+**3. Proposals before mutations**
+
+Natural-language requests are interpreted into operations, validated against the website data and stored as proposals. The owner sees the proposed changes before applying them. Site-version snapshots support undo. This keeps the owner in control of business-critical information such as prices and opening hours.
+
+**4. Draft and published versions are separate**
+
+The owner edits a draft. Visitors read the published version. Publishing explicitly copies the draft into the public version, so an unapproved draft change does not silently alter the public site.
+
+**5. AI is optional, not a single point of failure**
+
+Groq is used for language-model tasks and Whisper transcription. AI calls request structured JSON and are handled through a shared client. Workflows have deterministic/offline fallbacks where implemented, so the core product can still be explored without a Groq key. Voice transcription requires the Groq key.
+
+**6. SQLite locally, PostgreSQL in production**
+
+The database layer uses SQLAlchemy. Without DATABASE_URL, the backend creates a local SQLite database. Render supplies a PostgreSQL connection string in production. This keeps local setup simple while supporting a hosted relational database.
+
+## Technology stack
+
+| Layer | Technology | Why it is used |
+|---|---|---|
+| Frontend | React, TypeScript, Vite | Component-based interactive studio and public websites |
+| UI | Tailwind CSS, Framer Motion, Lucide | Styling, interaction and icons |
+| Client state | Zustand | Shared onboarding and studio state |
+| Backend | Python, FastAPI | Typed API endpoints and application workflows |
+| Validation | Pydantic | Validate incoming requests and structured data |
+| ORM / database | SQLAlchemy, SQLite, PostgreSQL | Persistent business, site, proposal and lead data |
+| AI | Groq API | Structured language-model responses |
+| Speech | Groq Whisper | Voice transcription |
+| Deployment | Render | Frontend, backend and PostgreSQL hosting |
+
+## Run locally
+
+### Requirements
+
+- Python 3.12 recommended
+- Node.js 22 recommended
+- npm
+- A Groq API key is optional for the offline flow and required for Groq-powered responses and voice transcription.
+
+### 1. Clone the repository
+
+~~~bash
+git clone https://github.com/DanKan0517-then/kadai.git
+cd kadai
+~~~
+
+### 2. Start the backend
+
+~~~bash
 cd backend
-python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+python -m venv .venv
+
+# macOS / Linux
+source .venv/bin/activate
+
+# Windows PowerShell
+# .venv\Scripts\Activate.ps1
+
 pip install -r requirements.txt
-cp .env.example .env        # paste your free Groq key, or leave empty for offline mode
+cp .env.example .env
+~~~
+
+Add your Groq key to backend/.env if you want to enable Groq-powered features:
+
+~~~env
+GROQ_API_KEY=your_groq_api_key
+~~~
+
+Then start FastAPI:
+
+~~~bash
 uvicorn app.main:app --reload --port 8000
-```
+~~~
 
-**Frontend** (Node 20+)
+The API is available at http://localhost:8000. Health check: http://localhost:8000/health.
 
-```bash
+### 3. Start the frontend
+
+In a second terminal:
+
+~~~bash
 cd frontend
 npm install
-cp .env.example .env        # VITE_API_URL=http://localhost:8000
-npm run dev                 # http://localhost:5173
-```
+cp .env.example .env
+~~~
 
-**Tests:** `cd backend && pytest -q`. They cover the full bakery flow, validation, changing the business type and the Groq path (mocked).
+Set the frontend API URL in frontend/.env:
 
-## API
+~~~env
+VITE_API_URL=http://localhost:8000
+~~~
 
-| Method | Path | Purpose |
+Then run:
+
+~~~bash
+npm run dev
+~~~
+
+Open http://localhost:5173.
+
+### 4. Database and demo seed
+
+The backend uses SQLite by default and creates its local database automatically. To seed the Butter & Bloom demo business on startup, set:
+
+~~~env
+SEED_DEMO=1
+~~~
+
+The Render blueprint sets this for the hosted demo. The seed routine checks whether the demo slug already exists before creating it.
+
+For PostgreSQL, set DATABASE_URL to a PostgreSQL connection string. The application normalizes Render-style PostgreSQL URLs and uses the psycopg driver.
+
+## Environment variables
+
+### Backend
+
+| Variable | Required | Description |
 |---|---|---|
-| GET | `/api/meta` | AI mode + archetype list |
-| POST | `/api/interview/start` | `{opener}` → classify, create business, first question |
-| GET | `/api/interview/{id}` | current state (resumes the open question) |
-| POST | `/api/interview/{id}/answer` | `{turn_id, value}` or `{turn_id, skip: true}` |
-| GET | `/api/interview/{id}/slot/{key}` | reopen a question to edit it |
-| POST | `/api/interview/{id}/archetype` | change business type; portable answers are kept |
-| PATCH | `/api/interview/{id}/identity` | rename |
-| GET | `/api/interview/{id}/history` | full question/answer log |
-| POST | `/api/transcribe` | voice → text (Groq Whisper) |
+| GROQ_API_KEY | No | Enables Groq language-model calls and Whisper transcription. Without it, supported workflows use offline fallbacks. |
+| GROQ_FAST_MODEL | No | Fast model; defaults to llama-3.1-8b-instant. |
+| GROQ_SMART_MODEL | No | Higher-capability model; defaults to llama-3.3-70b-versatile. |
+| GROQ_WHISPER_MODEL | No | Transcription model; defaults to whisper-large-v3-turbo. |
+| DATABASE_URL | No | Database connection. Defaults to local SQLite when unset. |
+| CORS_ORIGINS | No | Comma-separated exact origins; defaults to http://localhost:5173. |
+| CORS_ORIGIN_REGEX | No | Optional origin regex used by the deployed setup. |
+| PUBLIC_SITE_URL | No | Base URL used to construct published site links. |
+| SEED_DEMO | No | Set to 1 to create the demo bakery if it does not exist. |
 
-## Project layout
+### Frontend
 
-```
-backend/app/
-  archetypes.py        archetypes + their interview slots
-  engine.py            state machine: next slot, answers, edits, client state
-  answers.py           validation + one-line summaries per input type
-  ai/groq_client.py    JSON-only Groq calls with retries, Whisper
-  ai/interviewer.py    classify, phrase questions, extract insights (+ offline fallbacks)
-  models.py            Business, InterviewTurn
-frontend/src/
-  components/inputs/   the 8 visual question types
-  components/LivePreview.tsx   the site that builds itself
-  lib/theme.ts         style → palette and CSS variables
-  store.ts             zustand store, resume via localStorage
-```
+| Variable | Required | Description |
+|---|---|---|
+| VITE_API_URL | Yes | Base URL of the FastAPI backend. |
 
-![Review](docs/screenshots/12_review.png)
+Never commit API keys, database credentials or private owner-access URLs to the repository.
 
-## Next phases
+## Seed data
 
-1. Generate the full site JSON from the DNA (art director + copywriter), rendered by a section/variant component library.
-2. Click any section to edit it with AI; chat updates ("croissants are ₹80 now", "closed Sunday").
-3. Publish to `/s/{slug}`, plus a visitor assistant, leads inbox and weekly "what customers asked" insights.
+The repository includes a deterministic demo seed for **Butter & Bloom**, a fictional bakery in Anna Nagar, Chennai. It includes example products, prices, business differentiators, opening hours, contact details and website preferences. The seed creates and publishes the demo site at:
+
+https://kadai-web-q9w1.onrender.com/s/butter-and-bloom
+
+The seed is intended for demonstration and local testing. Replace the sample contact details and business content before using this as a real business website.
+
+## API overview
+
+The FastAPI application exposes these main route groups:
+
+| Area | Example endpoints | Purpose |
+|---|---|---|
+| Metadata | GET /api/meta | AI mode and supported business archetypes |
+| Interview | POST /api/interview/start, GET /api/interview/{id}, POST /api/interview/{id}/answer | Start and continue adaptive onboarding |
+| Interview history | GET /api/interview/{id}/history | Retrieve question and answer history |
+| Voice | POST /api/transcribe | Transcribe an audio recording |
+| Website generation | POST /api/sites/{business_id}/generate | Generate a site from completed Business DNA |
+| Owner assistant | POST /api/sites/{business_id}/assistant | Interpret a natural-language business update |
+| Section editing | POST /api/sites/{business_id}/sections/{section_id}/edit | Propose a targeted section edit |
+| Proposals | POST /api/sites/{business_id}/proposals/{proposal_id}/apply | Apply a proposed change |
+| Undo / publish | POST /api/sites/{business_id}/undo, POST /api/sites/{business_id}/publish | Revert the latest change or publish the draft |
+| Insights / marketing | GET /api/sites/{business_id}/insights, POST /api/sites/{business_id}/marketing | Business health and promotional copy |
+| Public website | GET /api/public/{slug} | Retrieve the published website document |
+| Customer assistant | POST /api/public/{slug}/chat | Answer visitor questions using published business data |
+| Customer leads | POST /api/public/{slug}/leads | Save an order or enquiry |
+
+Interactive API documentation is available at /docs on the backend.
+
+## Tests
+
+Run backend tests from the backend directory:
+
+~~~bash
+cd backend
+pytest -q
+~~~
+
+The test suite should be run before submitting code changes. Production behaviour should also be checked through the deployed Studio and public demo site; passing unit tests alone does not prove that external integrations or the full browser workflow work.
+
+## Deployment
+
+The repository contains a Render Blueprint in render.yaml. It defines:
+
+- A FastAPI web service rooted at backend/.
+- A static frontend service rooted at frontend/.
+- A managed PostgreSQL database.
+- The backend database connection, public site URL, CORS configuration and demo seed setting.
+- The frontend API URL and SPA rewrite.
+
+The deployed frontend and backend are currently hosted on Render. Commits to the configured main branch trigger deployments through the Render Blueprint.
+
+The free Render web service may spin down when idle, so the first request after inactivity can take longer to respond.
+
+## Known limitations and operational notes
+
+- **No conventional account authentication yet.** The owner studio is reopened using a private owner-access link. Treat that link like a password: do not share it publicly or commit it to Git.
+- **Groq is an external dependency.** Without GROQ_API_KEY, supported flows use offline behaviour and AI-generated wording may be less capable. Voice transcription requires the key.
+- **Free hosting cold starts.** Render free services can sleep after inactivity, delaying the first request.
+- **Demo seed is illustrative.** Butter & Bloom uses sample business details and should not be mistaken for a real bakery.
+- **External image and speech services depend on availability and configuration.** Verify these integrations in the target deployment environment.
+- **Not a full commerce or payment platform.** The current lead and order workflow collects customer details and routes the enquiry to the owner; it is not a payment gateway or inventory/fulfilment system.
+
+## AI-assisted development
+
+AI tools were used as development collaborators during the project, including architecture exploration, implementation assistance, debugging and test planning. The application itself also uses Groq for selected runtime AI workflows.
+
+The implementation keeps application-owned constraints around interview slots, structured website data, validated operations and owner approval rather than delegating unrestricted control to an LLM.
+
+As requested in the assignment, the AI conversation history used during development should be exported and submitted alongside this repository. The README is not a replacement for those original conversations.
+
+## Assignment submission links
+
+- **Source code:** https://github.com/DanKan0517-then/kadai
+- **Live Studio:** https://kadai-web-q9w1.onrender.com
+- **Published demo:** https://kadai-web-q9w1.onrender.com/s/butter-and-bloom
+- **Backend health:** https://kadai-api-q9w1.onrender.com/health
+
+---
+
+Built for the Shyft Studio AI Engineer Intern assignment.
