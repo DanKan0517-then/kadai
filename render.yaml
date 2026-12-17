@@ -20,8 +20,6 @@ services:
         sync: false        # paste your free key in the Render dashboard
       - key: CORS_ORIGIN_REGEX
         value: https://.*\.vercel\.app
-      - key: PUBLIC_SITE_URL
-        sync: false        # your Vercel URL, used in share links and WhatsApp copy
       - key: SEED_DEMO
         value: "1"
 databases:
